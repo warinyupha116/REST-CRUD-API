@@ -51,6 +51,14 @@ Content-Type: application/json
   "year": -99
 }
 
+
+###
+POST {{host}}/books
+Content-Length: 0
+{
+  "room ": "R302"
+}
+
 ### ทดลองที่ 2: แอบส่งฟิลด์เกิน 
 POST {{host}}/books
 Content-Type: application/json
@@ -65,3 +73,21 @@ Content-Type: application/json
   "year": 2025,
   "isAdmin": true,
 }
+
+### ทดสอบแบ่งหน้า
+GET {{host}}/books?page=1&limit=3
+###### 2. ทดสอบกรองตามหมวดหมู่
+GET {{host}}/books?category=programming
+
+### 3. ทดสอบค่า page ไม่ถูกต้อง (page=0)
+GET {{host}}/books?page=0
+
+### 4. ทดสอบค่า limit เกินขอบเขต (limit=100)
+GET {{host}}/books?limit=100
+
+### 5. ทดสอบดึงหนังสือที่ไม่มีอยู่จริง (id=99)
+GET {{host}}/books/99
+
+### 6. ทดสอบลบหนังสือรหัส 1
+DELETE {{host}}/books/1
+
