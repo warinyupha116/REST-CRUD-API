@@ -1,0 +1,166 @@
+@host = http://localhost:3000/v1/bookings
+
+### List bookings
+GET {{host}}
+
+### Filter bookings by room and date
+GET {{host}}?room=R302&date=2026-12-05&page=1&limit=10
+
+### Get the second page of bookings
+GET {{host}}?page=2&limit=1
+
+### Search bookings by name
+GET {{host}}/search?q=สมชาย
+
+### Get a booking
+GET {{host}}/2
+
+### Create a booking
+POST {{host}}
+Content-Type: application/json
+
+{
+  "room": "R302",
+  "bookingCode": "BK-1001",
+  "bookedBy": "ผู้ทดสอบ",
+  "date": "2026-12-08",
+  "startHour": 10,
+  "hours": 2
+}
+
+### Update a booking
+PATCH {{host}}/2
+Content-Type: application/json
+
+{ "hours": 2 }
+
+### Delete a booking
+DELETE {{host}}/4
+
+### Create a booking with its unique booking code
+POST {{host}}
+Content-Type: application/json
+
+{
+  "room": "R303",
+  "bookingCode": "BK-1002",
+  "bookedBy": "ผู้ทดสอบ",
+  "date": "2026-12-08",
+  "startHour": 10,
+  "hours": 2
+}
+
+### Invalid: duplicate booking code (try after creating BK-1002)
+POST {{host}}
+Content-Type: application/json
+
+{
+  "room": "R303",
+  "bookingCode": "BK-1002",
+  "bookedBy": "ผู้ทดสอบคนที่สอง",
+  "date": "2026-12-08",
+  "startHour": 12,
+  "hours": 2
+}
+
+### Invalid: booking code is required
+POST {{host}}
+Content-Type: application/json
+
+{
+  "room": "R302",
+  "bookedBy": "ผู้ทดสอบ",
+  "date": "2026-12-08",
+  "startHour": 10,
+  "hours": 2
+}
+
+### Invalid: bookedBy is required
+POST {{host}}
+Content-Type: application/json
+
+{
+  "room": "R302",
+  "bookingCode": "BK-1003",
+  "bookedBy": " ",
+  "date": "2026-12-08",
+  "startHour": 10,
+  "hours": 2
+}
+
+### Invalid: date must be a real YYYY-MM-DD date
+POST {{host}}
+Content-Type: application/json
+
+{
+  "room": "R302",
+  "bookingCode": "BK-1004",
+  "bookedBy": "ผู้ทดสอบ",
+  "date": "2026-02-30",
+  "startHour": 10,
+  "hours": 2
+}
+
+### Valid startHour range is 8 through 20; this request is invalid because it ends after 20
+POST {{host}}
+Content-Type: application/json
+
+{
+  "room": "R302",
+  "bookingCode": "BK-1005",
+  "bookedBy": "ผู้ทดสอบ",
+  "date": "2026-12-08",
+  "startHour": 19,
+  "hours": 2
+}
+
+### Invalid: booking must end by 20:00
+POST {{host}}
+Content-Type: application/json
+
+{
+  "room": "R302",
+  "bookingCode": "BK-1006",
+  "bookedBy": "ผู้ทดสอบ",
+  "date": "2026-12-08",
+  "startHour": 18,
+  "hours": 4
+}
+
+### Invalid: empty PATCH body
+PATCH {{host}}/2
+Content-Type: application/json
+
+{}
+
+### Invalid: updating a booking cannot make it end after 20:00
+PATCH {{host}}/2
+Content-Type: application/json
+
+{ "startHour": 18 }
+
+### Invalid: clients cannot set an ID
+POST {{host}}
+Content-Type: application/json
+
+{
+  "id": 99,
+  "room": "R302",
+  "bookingCode": "BK-1007",
+  "bookedBy": "ผู้ทดสอบ",
+  "date": "2026-12-08",
+  "startHour": 10,
+  "hours": 2
+}
+
+### Invalid: query room cannot be blank
+GET {{host}}?room=%20
+
+### Invalid: page must be a positive integer
+GET {{host}}?page=0
+
+### Invalid: limit must be between 1 and 50
+GET {{host}}?limit=51
+
+### Invalid: search query is required
+GET {{host}}/search

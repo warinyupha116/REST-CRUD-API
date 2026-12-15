@@ -1,68 +1,116 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { Booking, INITIAL_BOOKINGS } from './bookings.data.js';
-import { CreateBookingDto } from './dto/create-booking.dto.js';
-import { QueryBookingDto } from './dto/query-booking.dto.js';
-import { UpdateBookingDto } from './dto/update-booking.dto.js';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import type {
+  CreateBookingDto,
+  QueryBookingsDto,
+  UpdateBookingDto,
+} from './schemas/booking.schema.js';
+import { BookingScheduleSchema } from './schemas/booking.schema.js';
+import { validateWithZod } from '../common/pipes/zod-validation.pipe.js';
+import { Prisma } from '../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 @Injectable()
 export class BookingsService {
-  private bookings: Booking[] = [...INITIAL_BOOKINGS];
-  private nextId =
-    this.bookings.reduce((max, item) => Math.max(max, item.id), 0) + 1;
+  constructor(private readonly prisma: PrismaService) {}
 
-  findAll(query: QueryBookingDto): Booking[] {
-    return this.bookings.filter((item) => {
-      const matchRoom = query.room ? item.room === query.room : true;
-      const matchDate = query.date ? item.date === query.date : true;
-      return matchRoom && matchDate;
+  findAll(query: QueryBookingsDto) {
+    const where = {
+      ...(query.room ? { room: query.room } : {}),
+      ...(query.date ? { date: query.date } : {}),
+    };
+    const start = (query.page - 1) * query.limit;
+    return this.prisma.booking.findMany({
+      where,
+      skip: start,
+      take: query.limit,
+      orderBy: { id: 'asc' },
     });
   }
 
-  search(q?: string): Booking[] {
-    const keyword = (q ?? '').trim().toLowerCase();
-    if (!keyword) {
-      return this.bookings;
-    }
-    return this.bookings.filter((item) =>
+  async search(q: string) {
+    const keyword = q.trim().toLowerCase();
+    const bookings = await this.prisma.booking.findMany();
+    return bookings.filter((item) =>
       item.bookedBy.toLowerCase().includes(keyword),
     );
   }
 
-  findOne(id: number): Booking {
-    const found = this.bookings.find((item) => item.id === id);
+  async findOne(id: number) {
+    const found = await this.prisma.booking.findUnique({ where: { id } });
     if (!found) {
       throw new NotFoundException(`Booking with id "${id}" not found`);
     }
     return found;
   }
 
-  create(dto: CreateBookingDto): Booking {
-    const created: Booking = {
-      id: this.nextId++,
-      ...dto,
-    };
-    this.bookings.push(created);
-    return created;
+  async create(dto: CreateBookingDto) {
+    try {
+      return await this.prisma.booking.create({ data: dto });
+    } catch (error) {
+      this.throwForDuplicateBookingCode(error);
+      throw error;
+    }
   }
 
-  update(id: number, dto: UpdateBookingDto): Booking {
-    const index = this.bookings.findIndex((item) => item.id === id);
-    if (index === -1) {
-      throw new NotFoundException(`Booking with id "${id}" not found`);
+  async update(id: number, dto: UpdateBookingDto) {
+    const existing = await this.findOne(id);
+    const updated = { ...existing, ...dto };
+    validateWithZod(
+      { startHour: updated.startHour, hours: updated.hours },
+      BookingScheduleSchema,
+    );
+
+    try {
+      return await this.prisma.booking.update({ where: { id }, data: dto });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        this.throwForDuplicateBookingCode(error);
+      }
+      this.throwForMissingBooking(error, id);
+      throw error;
     }
-    const updated: Booking = {
-      ...this.bookings[index],
-      ...dto,
-    };
-    this.bookings[index] = updated;
-    return updated;
   }
 
-  remove(id: number): void {
-    const index = this.bookings.findIndex((item) => item.id === id);
-    if (index === -1) {
+  async remove(id: number): Promise<void> {
+    try {
+      await this.prisma.booking.delete({ where: { id } });
+    } catch (error) {
+      this.throwForMissingBooking(error, id);
+      throw error;
+    }
+  }
+
+  private throwForDuplicateBookingCode(error: unknown): void {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2002'
+    ) {
+      throw new ConflictException({
+        statusCode: 409,
+        message: 'bookingCode already exists',
+        errors: [
+          {
+            field: 'bookingCode',
+            message: 'bookingCode must be unique',
+          },
+        ],
+      });
+    }
+  }
+
+  private throwForMissingBooking(error: unknown, id: number): void {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2025'
+    ) {
       throw new NotFoundException(`Booking with id "${id}" not found`);
     }
-    this.bookings.splice(index, 1);
   }
 }

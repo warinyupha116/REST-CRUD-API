@@ -12,23 +12,36 @@ import {
   Query,
 } from '@nestjs/common';
 import { BookingsService } from './bookings.service.js';
-import { CreateBookingDto } from './dto/create-booking.dto.js';
-import { QueryBookingDto } from './dto/query-booking.dto.js';
-import { UpdateBookingDto } from './dto/update-booking.dto.js';
+import {
+  CreateBookingSchema,
+  QueryBookingsSchema,
+  SearchBookingsSchema,
+  UpdateBookingSchema,
+  type CreateBookingDto,
+  type QueryBookingsDto,
+  type SearchBookingsDto,
+  type UpdateBookingDto,
+} from './schemas/booking.schema.js';
+import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe.js';
 
 @Controller('v1/bookings')
 export class BookingsController {
   constructor(private readonly bookingsService: BookingsService) {}
 
   @Get()
-  findAll(@Query() query: QueryBookingDto) {
+  findAll(
+    @Query(new ZodValidationPipe(QueryBookingsSchema)) query: QueryBookingsDto,
+  ) {
     return this.bookingsService.findAll(query);
   }
 
   // ต้องอยู่ก่อน @Get(':id') เสมอ
   @Get('search')
-  search(@Query('q') q?: string) {
-    return this.bookingsService.search(q);
+  search(
+    @Query(new ZodValidationPipe(SearchBookingsSchema))
+    query: SearchBookingsDto,
+  ) {
+    return this.bookingsService.search(query.q);
   }
 
   @Get(':id')
@@ -38,14 +51,16 @@ export class BookingsController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  create(@Body() dto: CreateBookingDto) {
+  create(
+    @Body(new ZodValidationPipe(CreateBookingSchema)) dto: CreateBookingDto,
+  ) {
     return this.bookingsService.create(dto);
   }
 
   @Patch(':id')
   update(
     @Param('id', ParseIntPipe) id: number,
-    @Body() dto: UpdateBookingDto,
+    @Body(new ZodValidationPipe(UpdateBookingSchema)) dto: UpdateBookingDto,
   ) {
     return this.bookingsService.update(id, dto);
   }
@@ -53,6 +68,6 @@ export class BookingsController {
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   remove(@Param('id', ParseIntPipe) id: number) {
-    this.bookingsService.remove(id);
+    return this.bookingsService.remove(id);
   }
 }

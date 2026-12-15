@@ -1,4 +1,5 @@
-import { z } from 'zod'; //ใช้Zod ข้อมูล
+import { z } from 'zod';
+
 export const BookCategorySchema = z.enum([
   'hardware',
 
@@ -23,7 +24,7 @@ export const CreateBookSchema = z.object({
   category: BookCategorySchema,
 
   price: z
-    .number() //ตรวจสอบขประเภทก่อน ค่อยตรวจข้อมูลย่อยๆ
+    .number()
     .int('ราคาต้องเป็นจำนวนเต็ม')
 
     .min(0, 'ราคาต้องไม่ติดลบ')
@@ -33,9 +34,7 @@ export const CreateBookSchema = z.object({
 });
 
 export const UpdateBookSchema = CreateBookSchema.partial()
-
-  .strict() //ปฏิเสธฟิลด์ที่ไม่ได้กำหนด
-
+  .strict()
   .refine((data) => Object.keys(data).length > 0, {
     message: 'ต้องระบุข้อมูลที่ต้องการแก้ไขอย่างน้อย 1 เขตข้อมูล',
   });
@@ -44,34 +43,23 @@ export const QueryBooksSchema = z.object({
   category: BookCategorySchema.optional(),
 
   page: z.coerce
-
     .number()
-
     .int('page ต้องเป็นจำนวนเต็ม')
-
     .min(1, 'page ต้องเป็นจำนวนเต็มตั้งแต่ 1 ขึ้นไป')
-
     .default(1),
 
   limit: z.coerce
-
     .number()
-
     .int('limit ต้องเป็นจำนวนเต็ม')
-
     .min(1, 'limit ต้องเป็นจำนวนเต็มตั้งแต่ 1 ขึ้นไป')
-
     .max(50, 'limit ต้องเป็นจำนวนเต็มระหว่าง 1 ถึง 50')
-
     .default(10),
 });
 
 export const SearchBooksSchema = z.object({
   q: z
     .string({ error: 'ต้องระบุคำค้น q ใน Query String' })
-
     .trim()
-
     .min(1, 'ต้องระบุคำค้น q ใน Query String'),
 });
 

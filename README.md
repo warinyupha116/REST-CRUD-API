@@ -57,6 +57,34 @@ $ npm run test:e2e
 $ npm run test:cov
 ```
 
+## Bookings with Prisma
+
+ข้อมูลการจองถูกเก็บใน MySQL ผ่าน Prisma แทนการเก็บไว้ในหน่วยความจำ
+
+1. สร้างฐานข้อมูล MySQL ชื่อ `books_api` แล้วกำหนด URL ใน `.env`:
+
+   ```env
+   DATABASE_URL="mysql://USER:PASSWORD@localhost:3306/books_api"
+   ```
+
+2. สร้าง Prisma Client และนำ migration ไปสร้าง/ปรับตาราง:
+
+   ```bash
+   npm run prisma:generate
+   npm run db:migrate
+   ```
+
+3. เพิ่มข้อมูลตัวอย่าง 10 รายการ (รันซ้ำได้โดยไม่เพิ่มแถวซ้ำ):
+
+   ```bash
+   npm run db:seed
+   ```
+
+Migration แรกสร้างตาราง `bookings` พร้อมข้อมูลตัวอย่าง 10 แถว
+ส่วน migration ที่สองเพิ่ม `bookingCode` และเติมรหัสให้ข้อมูลเดิม
+ก่อนกำหนดให้ห้ามว่างและห้ามซ้ำ
+การเรียก API สำหรับ `bookingCode` ซ้ำจะตอบ HTTP 409
+
 ## Deployment
 
 When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.

@@ -1,18 +1,18 @@
 @host = http://localhost:3000/v1
 
-### 1. อ่านรายการหน้าแรก หน้าละ 3 รายการ (คาดหวัง 200)
-GET {{host}}/books?page=1&limit=3
+### List books with pagination defaults
+GET {{host}}/books
 
-### 2. กรองตามหมวดหมู่ (คาดหวัง 200)
-GET {{host}}/books?category=programming
+### List books by category
+GET {{host}}/books?category=programming&page=1&limit=3
 
-### 3. ค้นหาจากคำสำคัญ (คาดหวัง 200)
+### Search books
 GET {{host}}/books/search?q=ฐานข้อมูล
 
-### 4. อ่านหนังสือเล่มที่ 3 (คาดหวัง 200)
+### Get a book
 GET {{host}}/books/3
 
-### 5. สร้างรายการใหม่ (คาดหวัง 201)
+### Create a book
 POST {{host}}/books
 Content-Type: application/json
 
@@ -24,22 +24,16 @@ Content-Type: application/json
   "year": 2567
 }
 
-### 6. แก้ราคาหนังสือเล่มที่ 3 (คาดหวัง 200)
+### Update a book
 PATCH {{host}}/books/3
 Content-Type: application/json
 
 { "price": 350 }
 
-### 7. ลบหนังสือเล่มที่ 10 (คาดหวัง 204 และไม่มี Body)
+### Delete a book
 DELETE {{host}}/books/10
 
-### 8. กรณีไม่พบรายการ (คาดหวัง 404)
-GET {{host}}/books/99
-
-### 9. กรณีส่งค่า page ผิดเงื่อนไข (คาดหวัง 400)
-GET {{host}}/books?page=0
-
-### ทดลองที่ 1: ข้อมูลผิดชนิดและขอบเขต
+### Invalid: empty title, category, price, and year
 POST {{host}}/books
 Content-Type: application/json
 
@@ -51,43 +45,33 @@ Content-Type: application/json
   "year": -99
 }
 
-
-###
-POST {{host}}/books
-Content-Length: 0
-{
-  "room ": "R302"
-}
-
-### ทดลองที่ 2: แอบส่งฟิลด์เกิน 
+### Mass Assignment: client-provided ID is ignored
 POST {{host}}/books
 Content-Type: application/json
 
 {
-  "id": 1,
-  "isVerified": true,
+  "id": 99,
   "title": "ทดสอบส่งฟิลด์เกิน",
   "author": "ผู้ทดสอบ",
   "category": "programming",
   "price": 250,
-  "year": 2025,
-  "isAdmin": true,
+  "year": 2567
 }
 
-### ทดสอบแบ่งหน้า
-GET {{host}}/books?page=1&limit=3
-###### 2. ทดสอบกรองตามหมวดหมู่
-GET {{host}}/books?category=programming
+### Invalid: empty PATCH body
+PATCH {{host}}/books/3
+Content-Type: application/json
 
-### 3. ทดสอบค่า page ไม่ถูกต้อง (page=0)
+{}
+
+### Invalid: page must be a positive integer
 GET {{host}}/books?page=0
 
-### 4. ทดสอบค่า limit เกินขอบเขต (limit=100)
+### Invalid: limit cannot exceed 50
 GET {{host}}/books?limit=100
 
-### 5. ทดสอบดึงหนังสือที่ไม่มีอยู่จริง (id=99)
-GET {{host}}/books/99
+### Invalid: search query is required
+GET {{host}}/books/search
 
-### 6. ทดสอบลบหนังสือรหัส 1
-DELETE {{host}}/books/1
-
+### Invalid: category must be supported
+GET {{host}}/books?category=unknown
